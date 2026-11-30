@@ -1,0 +1,45 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+int countSymbols(const string& word) {
+    int count = 0;
+
+    for (unsigned char c : word) {
+        if ((c & 0xC0) != 0x80) {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+int main() {
+    ifstream input("input.txt");
+    ofstream shortFile("short.txt");
+    ofstream longFile("long.txt");
+
+    if (!input || !shortFile || !longFile) {
+        cout << "Помилка відкриття файлів!" << endl;
+        return 1;
+    }
+
+    string word;
+
+    while (input >> word) {
+        if (countSymbols(word) < 4) {
+            shortFile << word << endl;
+        }
+        else {
+            longFile << word << endl;
+        }
+    }
+    input.close();
+    shortFile.close();
+    longFile.close();
+
+    cout << "Слова успішно розподілено!" << endl;
+
+    return 0;
+}
