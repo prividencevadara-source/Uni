@@ -1,0 +1,31 @@
+#include <iostream>
+
+using namespace std;
+
+    bool isPalindrome(int number) {
+        int original = number;
+        int reversed = 0;
+
+        while (number >0) {
+            int lastNum = number % 10;
+            reversed = reversed*10 + lastNum;
+            number=number/10;
+        }
+
+        return original == reversed;
+
+    }
+int main() {
+        int N;
+        cout << "Введіть натуральне число число: ";
+        cin >> N;
+        cout << "Числа паліндроми, менші за " <<N<<endl;
+
+        for (int i = 0; i < N; i++) {
+            if (isPalindrome(i)) {
+                cout << i<<endl;
+            }
+        }
+
+        return 0;
+    }
