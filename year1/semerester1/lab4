@@ -1,0 +1,288 @@
+#include <iostream>
+#include <string>
+#include <cmath>
+using namespace std;
+
+const int SIZE = 100;
+
+char opStack[SIZE];
+int topOp = -1;
+
+double numStack[SIZE];
+int topNum = -1;
+
+void pushOp(char op) {
+    topOp++;
+    opStack[topOp] = op;
+}
+char popOp() {
+    char op = opStack[topOp];
+    topOp--;
+    return op;
+}
+char peekOp() {
+    return opStack[topOp];
+}
+void pushNum(double num) {
+    topNum++;
+    numStack[topNum] = num;
+}
+double popNum() {
+    double num = numStack[topNum];
+    topNum--;
+    return num;
+}
+bool isOperator(char c) {
+    return c == '*' || c == '/' ||
+           c == '%' || c == '^';
+}
+int priority(char c) {
+    if (c == '*' || c == '/' || c == '%')
+        return 2;
+
+    if (c == 'U' || c == 'N')
+        return 3;
+
+    if (c == '^')
+        return 4;
+
+    return 0;
+}
+string operatorToString(char c) {
+    if (c == 'U')
+        return "u+";
+
+    if (c == 'N')
+        return "u-";
+
+    string op = "";
+    op += c;
+    return op;
+}
+void addNumber(string postfix[], int &count, string number) {
+    if (count >= SIZE)
+        return;
+
+    postfix[count] = number;
+    count++;
+}
+bool toPostfix(string expression, string postfix[], int &count) {
+    count = 0;
+    topOp = -1;
+
+    bool needOperand = true;
+
+    for (int i = 0; i < expression.length(); i++) {
+        char c = expression[i];
+
+        if (c == ' ')
+            continue;
+        if ((c >= '0' && c <= '9') || c == '.') {
+            if (!needOperand)
+                return false;
+
+            string number = "";
+            int dots = 0;
+            int digits = 0;
+
+            while (i < expression.length() &&
+                   ((expression[i] >= '0' && expression[i] <= '9') ||
+                    expression[i] == '.')) {
+
+                if (expression[i] == '.')
+                    dots++;
+                else
+                    digits++;
+
+                number += expression[i];
+                i++;
+            }
+            i--;
+            if (dots > 1 || digits == 0)
+                return false;
+
+            if (count >= SIZE)
+                return false;
+
+            addNumber(postfix, count, number);
+            needOperand = false;
+        }
+        else if (c == '(') {
+            if (!needOperand || topOp >= SIZE - 1)
+                return false;
+
+            pushOp(c);
+            needOperand = true;
+        }
+        else if (c == ')') {
+            if (needOperand)
+                return false;
+
+            while (topOp >= 0 && peekOp() != '(') {
+                char temp = popOp();
+
+                if (count >= SIZE)
+                    return false;
+
+                postfix[count] = operatorToString(temp);
+                count++;
+            }
+            if (topOp < 0)
+                return false;
+
+            popOp();
+            needOperand = false;
+        }
+        else if ((c == '+' || c == '-') && needOperand) {
+            if (topOp >= SIZE - 1)
+                return false;
+
+            if (c == '+')
+                pushOp('U');
+            else
+                pushOp('N');
+
+            needOperand = true;
+        }
+        else if (isOperator(c)) {
+            if (needOperand)
+                return false;
+
+            while (topOp >= 0 &&
+                   peekOp() != '(' &&
+                   (priority(peekOp()) > priority(c) ||
+                    (priority(peekOp()) == priority(c) && c != '^'))) {
+
+                char temp = popOp();
+
+                if (count >= SIZE)
+                    return false;
+
+                postfix[count] = operatorToString(temp);
+                count++;
+            }
+
+            if (topOp >= SIZE - 1)
+                return false;
+
+            pushOp(c);
+            needOperand = true;
+        }
+
+        else {
+            return false;
+        }
+    }
+
+    if (needOperand)
+        return false;
+    while (topOp >= 0) {
+        if (peekOp() == '(')
+            return false;
+
+        char temp = popOp();
+
+        if (count >= SIZE)
+            return false;
+        postfix[count] = operatorToString(temp);
+        count++;
+    }
+    return true;
+}
+bool calculate(string postfix[], int count, double &result) {
+    topNum = -1;
+
+    for (int i = 0; i < count; i++) {
+        string token = postfix[i];
+
+        if ((token[0] >= '0' && token[0] <= '9') ||
+            token[0] == '.') {
+
+            double number = stod(token);
+
+            if (number <= 0)
+                return false;
+
+            pushNum(number);
+        }
+        else if (token == "u+") {
+            if (topNum < 0)
+                return false;
+
+            double a = popNum();
+            pushNum(a);
+        }
+        else if (token == "u-") {
+            if (topNum < 0)
+                return false;
+
+            double a = popNum();
+            pushNum(-a);
+        }
+        else {
+            if (topNum < 1)
+                return false;
+
+            double b = popNum();
+            double a = popNum();
+
+            double value;
+
+            if (token == "*") {
+                value = a * b;
+            }
+            else if (token == "/") {
+                if (b == 0)
+                    return false;
+
+                value = a / b;
+            }
+            else if (token == "%") {
+                if (b == 0)
+                    return false;
+
+                value = fmod(a, b);
+            }
+            else if (token == "^") {
+                value = pow(a, b);
+            }
+            else {
+                return false;
+            }
+
+            pushNum(value);
+        }
+    }
+    if (topNum != 0)
+        return false;
+
+    result = popNum();
+
+    return true;
+}
+int main() {
+    string expression;
+
+    cout << "Введіть вираз: ";
+    getline(cin, expression);
+
+    string postfix[SIZE];
+    int count = 0;
+
+    if (!toPostfix(expression, postfix, count)) {
+        cout << "Помилка! Вираз неправильний." << endl;
+        return 0;
+    }
+    cout << "Обернена польська нотація: ";
+    for (int i = 0; i < count; i++) {
+        cout << postfix[i] << " ";
+    }
+    cout << endl;
+    double result;
+
+    if (!calculate(postfix, count, result)) {
+        cout << "Помилка! Неможливо обчислити вираз." << endl;
+        return 0;
+    }
+    cout << "Результат: " << result << endl;
+    return 0;
