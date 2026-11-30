@@ -1,0 +1,231 @@
+#include <iostream>
+#include <fstream>
+#include <numeric>
+#include <random>
+#include <cstdint>
+using namespace std;
+
+struct Fraction {
+    long long numerator;
+    long long denominator;
+};
+
+Fraction reduce(Fraction f) {
+    if (f.denominator == 0) {
+        throw runtime_error("Знаменник не може дорівнювати нулю!");
+    }
+
+    if (f.denominator < 0) {
+        f.numerator = -f.numerator;
+        f.denominator = -f.denominator;
+    }
+
+    long long g = gcd(f.numerator, f.denominator);
+
+    f.numerator /= g;
+    f.denominator /= g;
+
+    return f;
+}
+
+Fraction inputFraction() {
+    Fraction f;
+
+    cout << "Введіть чисельник: ";
+    cin >> f.numerator;
+
+    do {
+        cout << "Введіть знаменник: ";
+        cin >> f.denominator;
+
+        if (f.denominator == 0) {
+            cout << "Знаменник не може бути нулем!" << endl;
+        }
+
+    } while (f.denominator == 0);
+
+    return reduce(f);
+}
+
+void printFraction(Fraction f) {
+    cout << f.numerator << "/" << f.denominator;
+}
+Fraction add(Fraction a, Fraction b) {
+    Fraction result;
+
+    result.numerator =
+        a.numerator * b.denominator +
+        b.numerator * a.denominator;
+
+    result.denominator =
+        a.denominator * b.denominator;
+
+    return reduce(result);
+}
+Fraction multiply(Fraction a, Fraction b) {
+    Fraction result;
+
+    result.numerator = a.numerator * b.numerator;
+    result.denominator = a.denominator * b.denominator;
+
+    return reduce(result);
+}
+Fraction divide(Fraction a, Fraction b) {
+    if (b.numerator == 0) {
+        throw runtime_error("Ділення на нуль!");
+    }
+
+    Fraction result;
+
+    result.numerator = a.numerator * b.denominator;
+    result.denominator = a.denominator * b.numerator;
+
+    return reduce(result);
+}
+int compare(Fraction a, Fraction b) {
+    long long left = a.numerator * b.denominator;
+    long long right = b.numerator * a.denominator;
+
+    if (left > right) return 1;
+    if (left < right) return -1;
+
+    return 0;
+}
+void create(const char* filename, uint64_t N) {
+    ofstream file(filename, ios::binary);
+
+    if (!file) {
+        throw runtime_error("Не вдалося створити файл!");
+    }
+
+
+    file.write(reinterpret_cast<const char*>(&N), sizeof(N));
+
+    random_device rd;
+    mt19937 gen(rd());
+
+    uniform_int_distribution<int> num(-20, 20);
+    uniform_int_distribution<int> den(1, 20);
+
+    for (uint64_t i = 0; i < N; i++) {
+        Fraction f;
+
+        f.numerator = num(gen);
+        f.denominator = den(gen);
+
+        f = reduce(f);
+
+        file.write(
+            reinterpret_cast<const char*>(&f),
+            sizeof(f)
+        );
+    }
+
+    file.close();
+
+    cout << "Бінарний файл створено!" << endl;
+}
+void process(const char* filename) {
+    ifstream file(filename, ios::binary);
+
+    if (!file) {
+        throw runtime_error("Не вдалося відкрити файл!");
+    }
+
+    uint64_t N;
+
+    file.read(reinterpret_cast<char*>(&N), sizeof(N));
+
+    if (!file) {
+        throw runtime_error("Помилка читання файлу!");
+    }
+
+
+    Fraction sum = {0, 1};
+
+    for (uint64_t i = 0; i < N; i++) {
+        Fraction current;
+
+        file.read(
+            reinterpret_cast<char*>(&current),
+            sizeof(current)
+        );
+
+        if (!file) {
+            throw runtime_error("Помилка читання дробу!");
+        }
+
+        current = reduce(current);
+
+        sum = add(sum, current);
+    }
+
+    file.close();
+
+    sum = reduce(sum);
+
+    cout << "\nСума всіх дробів: ";
+    printFraction(sum);
+
+    cout << endl;
+}
+
+int main() {
+    try {
+        cout << "Перший дріб:" << endl;
+        Fraction a = inputFraction();
+
+        cout << "\nДругий дріб:" << endl;
+        Fraction b = inputFraction();
+
+        cout << "\nСкорочені дроби:" << endl;
+
+        printFraction(a);
+        cout << " і ";
+        printFraction(b);
+
+        cout << "\n\nДодавання: ";
+        printFraction(add(a, b));
+
+        cout << "\nМноження: ";
+        printFraction(multiply(a, b));
+
+        if (b.numerator != 0) {
+            cout << "\nДілення: ";
+            printFraction(divide(a, b));
+        }
+        else {
+            cout << "\nДілення неможливе!";
+        }
+
+        cout << "\nПорівняння: ";
+
+        int result = compare(a, b);
+
+        if (result > 0) {
+            cout << "Перший дріб більший.";
+        }
+        else if (result < 0) {
+            cout << "Другий дріб більший.";
+        }
+        else {
+            cout << "Дроби рівні.";
+        }
+
+        // Створення файлу з N дробами
+        uint64_t N;
+
+        cout << "\n\nВведіть кількість випадкових дробів N: ";
+        cin >> N;
+
+        create("fractions.bin", N);
+
+        process("fractions.bin");
+
+    }
+    catch (const exception& e) {
+        cout << "\nПомилка: " << e.what() << endl;
+    }
+
+    return 0;
+}
