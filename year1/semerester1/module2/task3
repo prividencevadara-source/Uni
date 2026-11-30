@@ -1,0 +1,52 @@
+#include <iostream>
+using namespace std;
+
+int a[100];
+
+void rozklad(int n, int k, int min, int pos){
+    if (k == 1){
+        if (n >= min){
+            a[pos] = n;
+
+            for (int i = 0; i <= pos; i++){
+                cout << a[i];
+
+                if (i != pos)
+                    cout << " + ";
+            }
+
+            cout << endl;
+        }
+        return;
+    }
+
+    for (int i = min; i <= n / k; i++)
+    {
+        a[pos] = i;
+
+        rozklad(n - i, k - 1, i, pos + 1);
+    }
+}
+
+int main(){
+    int n, k;
+
+    cout << "Введіть n: ";
+    cin >> n;
+
+    cout << "Введіть k: ";
+    cin >> k;
+
+    if (n <= 0 || k <= 0 || n < k || k > 100)
+    {
+        cout << "Немає розвʼязків";
+    }
+    else
+    {
+        cout << "Можливі варіанти:" << endl;
+
+        rozklad(n, k, 1, 0);
+    }
+
+    return 0;
+}
