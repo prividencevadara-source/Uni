@@ -1,0 +1,45 @@
+#include <iostream>
+using namespace std;
+#include <cmath>
+
+double f(double x){
+    return x * x - 4;
+}
+double bisection(double (*func)(double), double a, double b, double eps){
+    double c;
+
+    while (fabs(b - a) > eps){
+        c = (a + b) / 2;
+
+        if (func(a) * func(c) < 0)
+            b = c;
+        else
+            a = c;
+    }
+
+    return (a + b) / 2;
+}
+int main(){
+    double a, b, eps;
+
+    cout << "Введіть a: ";
+    cin >> a;
+
+    cout << "Введіть b: ";
+    cin >> b;
+
+    cout << "Введіть точність: ";
+    cin >> eps;
+
+    if (f(a) * f(b) > 0){
+        cout << "Функція не має різних знаків на кінцях відрізка." << endl;
+        return 0;
+    }
+
+    double result = bisection(f, a, b, eps);
+
+    cout << "Корінь: " << result << endl;
+    cout << "Значення функції: " << f(result) << endl;
+
+    return 0;
+}
