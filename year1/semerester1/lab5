@@ -1,0 +1,48 @@
+#include <iostream>
+using namespace std;
+
+const int SIZE = 100;
+int a[SIZE];
+int n;
+
+void print(int k) {
+    for (int i = 1; i <= k; i++) {
+        cout << "{ ";
+        for (int j = 1; j <= n; j++) {
+            if (a[j] == i) {
+                cout << j << " ";
+            }
+        }
+        cout << "} ";
+    }
+    cout << endl;
+}
+
+int partition(int x, int k) {
+    if (x > n) {
+        print(k);
+        return 1;
+    }
+    int count = 0;
+    for (int i = 1; i <= k; i++) {
+        a[x] = i;
+        count+=partition(x + 1, k);
+    }
+    a[x] = k + 1;
+    count+=partition(x + 1, k + 1);
+
+    return count;
+}
+
+int main() {
+    cout << "Enter N: ";
+    cin >> n;
+
+    if (n < 1 || n >= SIZE) {
+        cout << "Invalid N";
+        return 0;
+    }
+    long long result = partition(1, 0);
+    cout << "Count: " << result << endl;
+    return 0;
+}
