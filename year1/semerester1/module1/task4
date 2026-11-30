@@ -1,0 +1,28 @@
+#include <iostream>
+using std::cout;
+using std::cin;
+
+int main() {
+    int n;
+    cout<<"Enter a number: ";
+    cin>>n;
+
+    bool found = false;
+
+    for (long long a = 1; a <= n; a *= 2) {
+        for (long long b = 1; b <= n - a; b *= 3) {
+            if (a + b == n) {
+                found = true;
+                break;
+            }
+        }
+        if (found) break;
+    }
+
+    if (found)
+        cout << "YES";
+    else
+        cout << "NO";
+
+    return 0;
+}
